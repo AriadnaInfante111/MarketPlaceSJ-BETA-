@@ -49,10 +49,76 @@ const baseProducts = [
     { articulo: "7066", name: "Toalla Premium 1.45x0.75", category: "Touch", laboratory: "San Jacinto", price: 29.43, costo: 20.60, dim: "1.45 x 0.75 m", pack: "12" }
 ];
 
+const colorImages = {
+    "Blanco": "./TOALLAS COLORES/BLANCO.png",
+    "Negro": "./TOALLAS COLORES/NEGRO.png",
+    "Azul": "./TOALLAS COLORES/AZUL.png",
+    "Plomo": "./TOALLAS COLORES/PLOMO.png",
+    "Crema": "./TOALLAS COLORES/CREMA.png",
+    "Azul Colombia": "./TOALLAS COLORES/AZUL COLOMBIA.png",
+    "Beige": "./TOALLAS COLORES/BEIGE.png",
+    "Celeste Fox": "./TOALLAS COLORES/CELESTE FOX.png",
+    "Verde Laurel": "./TOALLAS COLORES/VERDE LAUREL.png",
+    "Acero": "./TOALLAS COLORES/ACERO.png",
+    "Lila": "./TOALLAS COLORES/LILA.png",
+    "Fresa": "./TOALLAS COLORES/FRESA.png",
+    "Tierra": "./TOALLAS COLORES/TIERRA.png",
+    "Rosa Fuerte": "./TOALLAS COLORES/ROSA FUERTE.png",
+    "Cocona": "./TOALLAS COLORES/COCONA.png",
+    "Fucsia": "./TOALLAS COLORES/Fucsia.png",
+    "Guinda TX": "./TOALLAS COLORES/GUINDA TX.png",
+    "Purpura": "./TOALLAS COLORES/PURPURA.png",
+    "Verde Oscuro": "./TOALLAS COLORES/VERDE OSCURO.png"
+};
+
+const colorImagesPeque = {
+    "Blanco": "./TOALLAS COLORES PEQUE/BLANCO.png",
+    "Negro": "./TOALLAS COLORES PEQUE/NEGRO.png",
+    "Azul": "./TOALLAS COLORES PEQUE/AZUL.png",
+    "Plomo": "./TOALLAS COLORES PEQUE/PLOMO.png",
+    "Crema": "./TOALLAS COLORES PEQUE/CREMA.png",
+    "Azul Colombia": "./TOALLAS COLORES PEQUE/AZUL COLOMBIA.png",
+    "Beige": "./TOALLAS COLORES PEQUE/BEIGE.png",
+    "Celeste Fox": "./TOALLAS COLORES PEQUE/CELESTE FOX.png",
+    "Verde Laurel": "./TOALLAS COLORES PEQUE/VERDE LAUREL.png",
+    "Acero": "./TOALLAS COLORES PEQUE/ACERO.png",
+    "Lila": "./TOALLAS COLORES PEQUE/LILA.png",
+    "Fresa": "./TOALLAS COLORES PEQUE/FRESA.png",
+    "Tierra": "./TOALLAS COLORES PEQUE/TIERRA.png",
+    "Rosa Fuerte": "./TOALLAS COLORES PEQUE/ROSA FUERTE.png",
+    "Cocona": "./TOALLAS COLORES PEQUE/COCONA.png",
+    "Fucsia": "./TOALLAS COLORES PEQUE/Fucsia.png",
+    "Guinda TX": "./TOALLAS COLORES PEQUE/GUINDA TX.png",
+    "Purpura": "./TOALLAS COLORES PEQUE/PURPURA.png",
+    "Verde Oscuro": "./TOALLAS COLORES PEQUE/VERDE OSCURO.png"
+};
+
 let products = [];
 let idCounter = 1;
 
 baseProducts.forEach(base => {
+    // Assign offers deterministically based on article number to keep prices stable on reload
+    let offers = [];
+    if (base.articulo === "7015" || base.articulo === "7059") {
+        offers = ["Día de la Madre"];
+    } else if (base.articulo === "7041" || base.articulo === "7057") {
+        offers = ["25% de descuento"];
+    }
+
+    let originalPrice = null;
+    let finalPrice = base.price;
+    let discountPercent = 0;
+
+    if (offers.includes("Día de la Madre")) {
+        originalPrice = base.price;
+        finalPrice = parseFloat((base.price * 0.5).toFixed(2));
+        discountPercent = 50;
+    } else if (offers.includes("25% de descuento")) {
+        originalPrice = base.price;
+        finalPrice = parseFloat((base.price * 0.75).toFixed(2));
+        discountPercent = 25;
+    }
+
     colors.forEach(color => {
         const code = colorCodes[color] || "000000";
         const packSize = parseInt(base.pack) || 12;
@@ -64,7 +130,9 @@ baseProducts.forEach(base => {
             name: `${base.name} - ${color}`,
             category: base.category,
             laboratory: base.laboratory,
-            price: base.price,
+            price: finalPrice,
+            originalPrice: originalPrice,
+            discount: discountPercent,
             costo_unitario: base.costo,
             articulo: base.articulo,
             dimensiones: base.dim,
@@ -73,12 +141,15 @@ baseProducts.forEach(base => {
             colorCode: code,
             stock_unidades: stockUnits,
             stock_paquetes: stockPacks,
-            image: "./assets/product.png",
-            isFavorite: Math.random() > 0.9,
-            offers: Math.random() > 0.8 ? ["Día de la Madre"] : (Math.random() > 0.9 ? ["25% de descuento"] : [])
+            image: colorImages[color] || "./assets/product.png",
+            image2: colorImagesPeque[color] || "./assets/product.png",
+            isFavorite: base.articulo === "7015" && color === "Negro", // Stable initial favorite
+            offers: offers
         });
     });
 });
+
+
 
 products.shift(); // Borra el primer producto de la lista ("Toalla Belleza 150x75 - Blanco")
 

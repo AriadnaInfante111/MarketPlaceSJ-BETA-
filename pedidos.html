@@ -323,6 +323,14 @@
         });
 
         renderOrders();
+
+        // Tab switching from URL parameters on load
+        const urlParams = new URLSearchParams(window.location.search);
+        const activeTab = urlParams.get('tab');
+        if (activeTab) {
+            const targetBtn = document.querySelector(`.tab-btn[data-tab="${activeTab}"]`);
+            if (targetBtn) targetBtn.click();
+        }
     </script>
 </body>
 </html>

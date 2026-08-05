@@ -126,11 +126,15 @@ function renderHeader() {
                             <strong>Bienvenido, Usuario</strong>
                             <p class="label-extra-small">neisser@ejemplo.com</p>
                         </div>
-                        <a href="${fixPath('pedidos.html')}" class="${isOrdersPage ? 'active' : ''}">
+                        <a href="${fixPath('pedidos.html?tab=pedidos')}" class="${isOrdersPage ? 'active' : ''}">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:10px;"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg> Mis Pedidos
                         </a>
-                        <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:10px;"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg> Mi Estado de Cuenta</a>
-                        <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:10px;"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> Mis Direcciones</a>
+                        <a href="${fixPath('pedidos.html?tab=estado')}">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:10px;"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg> Mi Estado de Cuenta
+                        </a>
+                        <a href="${fixPath('pedidos.html?tab=direcciones')}">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:10px;"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> Mis Direcciones
+                        </a>
                     </div>
                 </div>
 
@@ -311,8 +315,6 @@ function renderProducts(skipAnim = false) {
 
 function renderCardHTML(p) {
     const qty = Store.getQuantity(p.id);
-    const lab = (p.laboratory || '').trim().toLowerCase();
-    const badgeColor = lab === 'san jacinto' ? '#FFC635' : '#DDA107';
     
     return `
         <article class="product-card">
@@ -321,15 +323,18 @@ function renderCardHTML(p) {
                 <button class="favorite-btn ${p.isFavorite ? 'active' : ''}" data-id="${p.id}">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="${p.isFavorite ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
                 </button>
-                ${p.offers.length > 0 ? `<span class="card-tag">${p.offers[0]}</span>` : ''}
+                ${p.offers.length > 0 ? `<span class="card-tag">${p.offers[0] === 'Día de la Madre' ? 'Día de la Madre -50%' : p.offers[0]}</span>` : ''}
             </div>
             <div class="card-info">
-                 <span class="card-articulo" style="background-color: ${badgeColor};">${p.articulo}</span>
+                 <span class="card-articulo">${p.articulo}</span>
                  <a href="${fixPath('producto.html')}?id=${p.id}" class="card-name-link">
                     <h6 class="card-name">${p.name}</h6>
                     <span class="card-brand">${p.laboratory}</span>
                  </a>
-                 <div class="card-price">S/ ${p.price.toFixed(2)}</div>
+                  <div class="card-price">
+                      S/ ${p.price.toFixed(2)}
+                      ${p.originalPrice ? `<span class="original-price" style="text-decoration: line-through; font-size: 0.85rem; color: var(--secondary-text); margin-left: 8px; font-weight: 400;">S/ ${p.originalPrice.toFixed(2)}</span>` : ''}
+                  </div>
                  <div class="card-meta">Pack: ${p.pack} | Color: ${p.colorCode}</div>
             </div>
             <div class="card-actions">
@@ -350,6 +355,42 @@ function renderCardHTML(p) {
         </article>`;
 }
 
+window.changeProductImage = function(src, thumbElement) {
+    const mainImg = document.getElementById('mainProductImg');
+    if (!mainImg) return;
+    mainImg.style.transition = 'opacity 0.2s ease-in-out';
+    mainImg.style.opacity = '0';
+    setTimeout(() => {
+        mainImg.src = src;
+        mainImg.style.opacity = '1';
+    }, 200);
+    
+    // Update active class on thumbnails
+    const thumbnails = thumbElement.parentNode.querySelectorAll('.detail-thumb');
+    thumbnails.forEach(t => t.classList.remove('active'));
+    thumbElement.classList.add('active');
+};
+
+window.nextProductImage = function(btnElement) {
+    const gallery = btnElement.closest('.product-gallery');
+    if (!gallery) return;
+    const thumbs = Array.from(gallery.querySelectorAll('.detail-thumb'));
+    if (thumbs.length <= 1) return;
+    const activeIndex = thumbs.findIndex(t => t.classList.contains('active'));
+    const nextIndex = (activeIndex + 1) % thumbs.length;
+    thumbs[nextIndex].click();
+};
+
+window.prevProductImage = function(btnElement) {
+    const gallery = btnElement.closest('.product-gallery');
+    if (!gallery) return;
+    const thumbs = Array.from(gallery.querySelectorAll('.detail-thumb'));
+    if (thumbs.length <= 1) return;
+    const activeIndex = thumbs.findIndex(t => t.classList.contains('active'));
+    const prevIndex = (activeIndex - 1 + thumbs.length) % thumbs.length;
+    thumbs[prevIndex].click();
+};
+
 function renderProductDetail(id) {
     const detail = document.getElementById('productDetail');
     if (!detail) return;
@@ -363,7 +404,25 @@ function renderProductDetail(id) {
 
     detail.innerHTML = `
         <div class="product-detail-container">
-            <div class="product-detail-img"><img src="${fixPath(p.image)}"></div>
+            <div class="product-gallery">
+                <div class="product-detail-img">
+                    <button class="gallery-nav-btn prev-btn" onclick="window.prevProductImage(this)">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    </button>
+                    <img id="mainProductImg" src="${fixPath(p.image)}" style="transition: opacity 0.2s ease-in-out;">
+                    <button class="gallery-nav-btn next-btn" onclick="window.nextProductImage(this)">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </button>
+                </div>
+                <div class="detail-thumbnails">
+                    <div class="detail-thumb active" onclick="window.changeProductImage('${fixPath(p.image)}', this)">
+                        <img src="${fixPath(p.image)}">
+                    </div>
+                    <div class="detail-thumb" onclick="window.changeProductImage('${fixPath(p.image2)}', this)">
+                        <img src="${fixPath(p.image2)}">
+                    </div>
+                </div>
+            </div>
             <div class="product-detail-info">
                 <h1 style="margin-bottom: 5px;">${p.name}</h1>
                 <div class="detail-subtitle" style="font-size: 1.1rem; color: var(--secondary-text); margin-bottom: 10px; font-weight: 500;">${p.laboratory} | ${p.category}</div>
@@ -387,7 +446,10 @@ function renderProductDetail(id) {
                     </div>
                 </div>
 
-                <div class="detail-price" style="font-size: 2rem; color: var(--primary-text); margin: 20px 0;">S/ ${p.price.toFixed(2)}</div>
+                <div class="detail-price" style="font-size: 2rem; color: var(--primary-text); margin: 20px 0; display: flex; align-items: center; gap: 12px;">
+                    S/ ${p.price.toFixed(2)}
+                    ${p.originalPrice ? `<span class="original-price" style="text-decoration: line-through; font-size: 1.3rem; color: var(--secondary-text); font-weight: 400;">S/ ${p.originalPrice.toFixed(2)}</span>` : ''}
+                </div>
                 
                 <div class="detail-actions">
                     <div class="qty-selector" style="height:48px;">
@@ -408,7 +470,7 @@ function renderProductDetail(id) {
                         ${relatedColors.map(rc => `
                             <a href="${fixPath('producto.html')}?id=${rc.id}" class="mini-card" style="text-decoration: none; color: inherit; width: calc(12.5% - 16px); min-width: 110px; background: var(--white); border: 1px solid var(--medium-gray); border-radius: 12px; overflow: hidden; transition: all 0.3s ease; box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: block;">
                                 <div class="mini-card-img" style="height: 90px; background: var(--light-gray); display: flex; align-items: center; justify-content: center; padding: 10px;">
-                                    <img src="${fixPath(rc.image)}" style="max-height: 100%; max-width: 100%; object-fit: contain; transition: transform 0.3s ease;">
+                                    <img src="${fixPath(rc.image2 || rc.image)}" style="max-height: 100%; max-width: 100%; object-fit: contain; transition: transform 0.3s ease;">
                                 </div>
                                 <div class="mini-card-info" style="padding: 10px; text-align: center;">
                                     <div style="font-size: 0.8rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${rc.colorCode} ${rc.colores[0]}</div>
@@ -519,8 +581,17 @@ function setupEventListeners() {
 
         // Favorites
         if (target.closest('.favorite-btn')) {
+            const btn = target.closest('.favorite-btn');
             const p = initialProducts.find(prod => prod.id === id);
             p.isFavorite = !p.isFavorite;
+            
+            // Toggle active class and SVG fill on the clicked button
+            btn.classList.toggle('active', p.isFavorite);
+            const svg = btn.querySelector('svg');
+            if (svg) {
+                svg.setAttribute('fill', p.isFavorite ? 'currentColor' : 'none');
+            }
+
             const h = document.getElementById('headerHeart');
             if (h) { 
                 h.classList.remove('anim-heartbeat'); 
@@ -529,7 +600,12 @@ function setupEventListeners() {
                 h.style.fill = p.isFavorite ? 'var(--heart-red)' : 'none'; 
                 h.style.color = p.isFavorite ? 'var(--heart-red)' : 'inherit'; 
             }
-            Store.notify();
+
+            if (activeFilters.onlyFavorites) {
+                renderProducts(true); // Re-render without entry animation to remove the unfavorited item
+            } else {
+                Store.notify();
+            }
         } 
         // Add to Cart
         if (e.target.closest('.add-btn')) {
@@ -815,13 +891,16 @@ function renderCart() {
                         <input type="number" value="${i.quantity}" class="qty-input">
                         <button class="qty-btn plus" data-tooltip="Aumentar cantidad">+</button>
                     </div>
-                    <button class="add-btn pack-add-btn inside-cart" data-id="${i.id}" data-tooltip="Agregar 1 Paquete (+${i.pack || 12})" style="width: 40px; height: 40px; padding: 0; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.2s; border: none; background: #ffd64a; color: #222;">
+                    <button class="add-btn pack-add-btn inside-cart" data-id="${i.id}" data-tooltip="Agregar 1 Paquete (+${i.pack || 12})" style="width: 40px; height: 40px; padding: 0; border-radius: var(--radius-button); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.2s; border: none; background: #ffd64a; color: #222;">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 16h6"/><path d="M19 13v6"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><path d="m7.5 4.27 9 5.15"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>
                     </button>
                 </div>
             </div>
             <div class="cart-item-right">
-                <div class="cart-item-price">S/ ${formatNumber(i.price, 2)} c/u</div>
+                <div class="cart-item-price">
+                    ${i.originalPrice ? `<span style="text-decoration: line-through; font-size: 0.75rem; color: var(--secondary-text); margin-right: 6px; font-weight: 400;">S/ ${formatNumber(i.originalPrice, 2)}</span>` : ''}
+                    S/ ${formatNumber(i.price, 2)} c/u
+                </div>
                 <div>
                     <div class="cart-item-units">${formatNumber(i.quantity)} Unid.</div>
                     <div class="cart-item-total-price">S/ ${formatNumber(i.price * i.quantity, 2)}</div>
